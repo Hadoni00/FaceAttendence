@@ -4,6 +4,7 @@ Requires: pip install insightface onnxruntime opencv-python numpy scipy
 Uses box.py for YuNet detection + 5-point affine alignment (112x112).
 """
 import csv
+import json
 import os
 import pickle
 import sys
@@ -23,6 +24,7 @@ import box  # provides box.align_face(frame, face_data) -> 112x112 BGR numpy arr
 
 # ---- Config ----
 DB_PATH = os.path.join(BASE_DIR, "database.pkl")
+EMAIL_DB_PATH = os.path.join(BASE_DIR, "students_emails.json")
 LOG_PATH = os.path.join(BASE_DIR, "attendance_log.csv")
 YUNET_PATH = os.path.join(BASE_DIR, "face_detection_yunet_2023mar.onnx")
 
@@ -65,6 +67,24 @@ def load_db() -> dict:
 def save_db(db: dict) -> None:
     with open(DB_PATH, "wb") as f:
         pickle.dump(db, f)
+
+
+def load_email_db() -> dict:
+    """Load the students_emails.json contact database. Returns {} if missing/invalid."""
+    if not os.path.exists(EMAIL_DB_PATH):
+        return {}
+    try:
+        with open(EMAIL_DB_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_email_db(data: dict) -> None:
+    """Persist the students_emails.json contact database."""
+    with open(EMAIL_DB_PATH, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
 
 
 def log_attendance(name: str, klass: str) -> None:
@@ -262,8 +282,12 @@ def capture_single_face(timeout_sec=60):
 
 
 # ---- Core flows (GUI-independent, testable) ----
-def enroll_student(name: str, klass: str, crops) -> np.ndarray:
-    """Average a list of 112x112 crops into one normalized master embedding and save it."""
+def enroll_student(name: str, klass: str, crops, email: str = "") -> np.ndarray:
+    """Average a list of 112x112 crops into one normalized master embedding and save it.
+
+    Alongside the embedding in database.pkl, the student's contact metadata is
+    persisted to students_emails.json keyed by make_key(name, klass).
+    """
     if len(crops) < NUM_ENROLL_FACES:
         raise ValueError(f"Only {len(crops)} valid face(s) captured, need {NUM_ENROLL_FACES}.")
     embs = [get_embedding(c) for c in crops]
@@ -272,6 +296,14 @@ def enroll_student(name: str, klass: str, crops) -> np.ndarray:
     db = load_db()
     db[make_key(name, klass)] = master
     save_db(db)
+    # Persist contact metadata alongside the embedding.
+    email_db = load_email_db()
+    email_db[make_key(name, klass)] = {
+        "name": name.strip(),
+        "class": klass.strip(),
+        "email": email.strip(),
+    }
+    save_email_db(email_db)
     return master
 
 
@@ -296,7 +328,7 @@ class AttendanceApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         root.title("Face Attendance")
-        root.geometry("380x260")
+        root.geometry("380x330")
         root.resizable(False, False)
 
         tk.Label(root, text="Name:").pack(pady=(15, 0))
@@ -306,6 +338,10 @@ class AttendanceApp:
         tk.Label(root, text="Class:").pack(pady=(8, 0))
         self.class_entry = tk.Entry(root, width=35)
         self.class_entry.pack()
+
+        tk.Label(root, text="Email:").pack(pady=(8, 0))
+        self.email_entry = tk.Entry(root, width=35)
+        self.email_entry.pack()
 
         btn_frame = tk.Frame(root)
         btn_frame.pack(pady=15)
@@ -323,12 +359,16 @@ class AttendanceApp:
     def get_inputs(self):
         name = self.name_entry.get().strip()
         klass = self.class_entry.get().strip()
-        return name, klass
+        email = self.email_entry.get().strip()
+        return name, klass, email
 
     def on_signup(self):
-        name, klass = self.get_inputs()
-        if not name or not klass:
-            self.set_status("Error: Name and Class must not be empty.", ok=False)
+        name, klass, email = self.get_inputs()
+        if not name or not klass or not email:
+            self.set_status("Error: Name, Class, and Email must not be empty.", ok=False)
+            return
+        if "@" not in email or "." not in email:
+            self.set_status("Error: Please enter a valid email address.", ok=False)
             return
         self.set_status(f"Capturing 10 samples for {name}... Look at camera. (q=cancel)")
         try:
@@ -341,11 +381,15 @@ class AttendanceApp:
             return
         self.set_status("Computing embedding...")
         try:
-            enroll_student(name, klass, crops)
+            enroll_student(name, klass, crops, email)
         except Exception as e:
             self.set_status(f"Enrollment failed: {e}", ok=False)
             return
-        self.set_status(f"Enrolled {name} ({klass}) successfully.", ok=True)
+        # Clear input fields once enrollment finishes.
+        self.name_entry.delete(0, tk.END)
+        self.class_entry.delete(0, tk.END)
+        self.email_entry.delete(0, tk.END)
+        self.set_status(f"Enrolled {name} ({klass}) successfully. Email saved.", ok=True)
 
     def on_check(self):
         self.set_status("Capturing face... Look at camera. (q=cancel)")
