@@ -27,7 +27,7 @@ toan bo xu ly anh, nhan dien va luu tru du lieu thuc hien tren may tinh local.
 2. NGON NGU LAP TRINH, FRAMEWORK & THU VIEN SU DUNG
 --------------------------------------------------------------------------------
 
-2.1 Ngon ngue lap trinh
+2.1 Ngon ngu lap trinh
   - Python 3 (chon vi co he thong thu vien AI va xu ly anh mat).
 
 2.2 Giao dien nguoi dung (GUI)
@@ -74,6 +74,9 @@ toan bo xu ly anh, nhan dien va luu tru du lieu thuc hien tren may tinh local.
 
 3.4 Ky thuat toan hoc & So khop
   - L2 Normalization (chuan hoa euclid) : chuan hoa vector embedding ve do dai don vi 1.
+  +Hướng vector không thay đổi.
+  +Tỷ lệ giữa các thành phần vẫn giữ nguyên.
+  +Loại bỏ ảnh hưởng của độ lớn vector
   - Trung binh cong: khi dang ky, lay trung binh 10 vector tu 10 khung hinh
     (lay mau khoang 2 FPS) de tao vector chinh xac hon.
   - Cosine Similarity: tinh do tuong giua vector thuc te va vector da luu.
