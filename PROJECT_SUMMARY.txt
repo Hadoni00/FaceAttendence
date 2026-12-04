@@ -32,12 +32,12 @@ toan bo xu ly anh, nhan dien va luu tru du lieu thuc hien tren may tinh local.
 
 2.2 Giao dien nguoi dung (GUI)
   - Thu vien Tkinter (co san trong Python).
-  - Cac thanh vien giao dien:
+  - Cac thanh phan giao dien:
       * Nhap lieu: o Nhap Ten, o Nhap Lop, o Nhap Email (them vao luot Sign Up).
-      * Nut bham: Sign Up (bat dau dang ky), Check Attendance (bat dau diem danh).
+      * Nut bam: Sign Up (bat dau dang ky), Check Attendance (bat dau diem danh).
       * Label trang thai: hien thong bao loi/thanh cong (mau do/xanh) duoi cac nut.
 
-2.3 Thuc giac may tinh & Toan hoc
+2.3 Thi giac may tinh & Toan hoc
   - OpenCV (cv2): doc camera webcam, ve khung bao va diem danh, bien doi Affine.
   - NumPy: xu ly mang, vector va tinh toan ma tran (L2 normalization, trung binh cong).
   - SciPy: ho tro tinh toan so hoc (neu can thiet).
@@ -56,7 +56,7 @@ toan bo xu ly anh, nhan dien va luu tru du lieu thuc hien tren may tinh local.
 ================================================================================
 
 3.1 Mo hinh phat hien khuon mat (Face Detection)
-  - YuNet (face_detection_yunet_2023mar.onnx): mo hinh nhe, chay nhanh tren CPU.
+  - YuNet (face_detection_yunet_2023mar.onnx): mo hinh nhe (khoang 75k tham so), chay nhanh tren CPU.
   - Chuc nang: xac dinh khung bao chu nhat quanh khuon mat (bounding box) va
     nhan dien 5 diem moc tren khuon mat (5 facial landmarks):
       + 2 mat (mat trai, mat phai)
@@ -115,7 +115,7 @@ LUONG 2: DIEM DANH TRUC TIEP ("Check Attendance")
           thanh cong.
   Buoc 6: Ghi vao attendance_log.csv mot dong moi:
           [Thoi gian, Ten, Lop] (dinh dang: YYYY-MM-DD HH:MM:SS).
-  Buoc 7: Hien thong bao chao mung voi ten, lop va diem do tuong giac tren GUI.
+  Buoc 7: Hien thong bao chao mung voi ten, lop va diem do do khop khuon mat tren GUI.
 
 --------------------------------------------------------------------------------
 LUONG 3: GUI EMAIL THONG BAO QUA CMD (send_emails.py)
@@ -132,8 +132,8 @@ LUONG 3: GUI EMAIL THONG BAO QUA CMD (send_emails.py)
           va bo qua, khong gay loi chung he thong.
   Buoc 6: Gui email xac nhan den tung hoc sinh da khop qua
           smtplib.SMTP_SSL("smtp.gmail.com", 465).
-  Buoc 7: Thong tin dang nhap doc tu bien truong quanh SENDER_EMAIL va
-          GMAIL_APP_PASSWORD (khong hardcode trong ma).
+  Buoc 7: Thong tin dang nhap doc tu bien  SENDER_EMAIL va
+          GMAIL_APP_PASSWORD
   Buoc 8: Tieu de email: "Attendance Confirmation - {YYYY-MM-DD}".
           Noi dung bao gom: Ten, Lop, Ngay, Gio den (HH:MM:SS).
   Buoc 9: In ket qua tung buoc [DA GUI], [BO QUA], [LOI] va tom tat cuoi cung
