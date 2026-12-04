@@ -1,0 +1,158 @@
+================================================================================
+                      TOM TAT DU AN: HE THONG DIEM DANH KHUON MAT
+================================================================================
+
+Thu muc lam viec: C:\dev\GitHub\Projects\FaceAttendence
+Ngay cap nhat: 04/12/2026
+
+================================================================================
+1. TONG QUAN DU AN & KIEN TRUC HE THONG
+================================================================================
+
+He thong Diem danh Khuon mat (Face Attendance System) la ung dung gui (GUI)
+dung Tkinter, su dung nhan dien khuon mat de dang ky va diem danh tu dong cac
+hoc sinh. He thong ho tro 3 chuc nang chinh:
+
+  - Dang ky hoc sinh (Sign Up): chup anh tu webcam, trinh luu vector nhan dien
+    va thong tin lien hocs.
+  - Diem danh truc tiep (Check Attendance): nhan dien khuon mat thuc te va ghi
+    thoi gian vao nhat ky diem danh.
+  - Gui email thong bao (send_emails.py): chay thu cong lenh Command Prompt de
+    gui email xac nhan den cac hoc sinh da diem danh trong ngay.
+
+He thong hoat dong theo kien truc client-du lieu co dinh, khong can may chu:
+toan bo xu ly anh, nhan dien va luu tru du lieu thuc hien tren may tinh local.
+
+--------------------------------------------------------------------------------
+2. NGON NGU LAP TRINH, FRAMEWORK & THU VIEN SU DUNG
+--------------------------------------------------------------------------------
+
+2.1 Ngon ngue lap trinh
+  - Python 3 (chon vi co he thong thu vien AI va xu ly anh mat).
+
+2.2 Giao dien nguoi dung (GUI)
+  - Thu vien Tkinter (co san trong Python).
+  - Cac thanh vien giao dien:
+      * Nhap lieu: o Nhap Ten, o Nhap Lop, o Nhap Email (them vao luot Sign Up).
+      * Nut bham: Sign Up (bat dau dang ky), Check Attendance (bat dau diem danh).
+      * Label trang thai: hien thong bao loi/thanh cong (mau do/xanh) duoi cac nut.
+
+2.3 Thuc giac may tinh & Toan hoc
+  - OpenCV (cv2): doc camera webcam, ve khung bao va diem danh, bien doi Affine.
+  - NumPy: xu ly mang, vector va tinh toan ma tran (L2 normalization, trung binh cong).
+  - SciPy: ho tro tinh toan so hoc (neu can thiet).
+
+2.4 Luu tru & Tuan tu du lieu
+  - pickle: luu vector nhan dien nhi phan vao database.pkl.
+  - json: luu thong tin lien hoc va email vao students_emails.json.
+  - csv: luu nhat ky diem danh vao attendance_log.csv (cot: Timestamp, Name, Class).
+
+2.5 Mang & Tu dong hoa
+  - smtplib: ket noi va dang nhap mail server qua giao thức SMTP.
+  - email.message.EmailMessage: tao noi dung email xac nhan diem danh.
+
+================================================================================
+3. CAC MO HINH AI & KY THUAT COT LOI
+================================================================================
+
+3.1 Mo hinh phat hien khuon mat (Face Detection)
+  - YuNet (face_detection_yunet_2023mar.onnx): mo hinh nhe, chay nhanh tren CPU.
+  - Chuc nang: xac dinh khung bao chu nhat quanh khuon mat (bounding box) va
+    nhan dien 5 diem moc tren khuon mat (5 facial landmarks):
+      + 2 mat (mat trai, mat phai)
+      + 1 mui
+      + 2 khoe moi (khoe trai, khoe phai)
+
+3.2 Ky thuat can chinh khuon mat (Face Alignment)
+  - Bien doi Affine 5 diem (cv2.estimateAffinePartial2D + cv2.warpAffine).
+  - xoay, thu phong va cat khuon mat bi nghiang ve kich thuan chuan
+    112x112 pixel, dam bao mat luon o vi tri trung tam va dung le.
+
+3.3 Mo hinh nhan dien khuon mat (Face Recognition)
+  - InsightFace buffalo_l (dung ArcFace), chay tren CPU qua onnxruntime.
+  - Chuc nang: trinh tu nhan dien khuon mat thanh vector 512 chieu (512D embedding).
+
+3.4 Ky thuat toan hoc & So khop
+  - L2 Normalization (chuan hoa euclid) : chuan hoa vector embedding ve do dai don vi 1.
+  - Trung binh cong: khi dang ky, lay trung binh 10 vector tu 10 khung hinh
+    (lay mau khoang 2 FPS) de tao vector chinh xac hon.
+  - Cosine Similarity: tinh do tuong giua vector thuc te va vector da luu.
+  - Ngưỡng nhan dien: 0.55. Neu diem >= 0.55 thi xac nhan la hoc sinh duoc dang ky.
+
+================================================================================
+4. LUONG HOAT DONG CHI TIET (END-TO-END PIPELINES)
+================================================================================
+
+--------------------------------------------------------------------------------
+LUONG 1: DANG KY HOC SINH ("Sign Up")
+--------------------------------------------------------------------------------
+
+  Buoc 1: Nguoi dung nhap Ten, Lop, Email vao o nhap lieu Tkinter.
+  Buoc 2: He thong kiem tra hop le:
+          - Ba o khong duoc de trong.
+          - Email phai chua ky tu "@" va "." (kiem tra co ban).
+  Buoc 3: Bat webcam, lay mau anh khoang 2 FPS (mot khung moi 0,5 giay), tong
+          cong 10 khung hinh hop le.
+  Buoc 4: Moi khung hinh duoc phat hien khuon mat bang YuNet, sau do can chinh
+          5 diem moc thanh anh 112x112 pixel.
+  Buoc 5: InsightFace trinh ra vector 512D cho tung khung, tinh trung binh cong
+          10 vector de tao vector chinh (master embedding).
+  Buoc 6: Luu vector chinh vao database.pkl duoc khoa "{Ten}_{Lop}".
+  Buoc 7: Luu thong tin lien he {Ten, Lop, Email} vao students_emails.json
+          cung cung khoa "{Ten}_{Lop}".
+  Buoc 8: Xoa trang cac o nhap lieu va hien thong bao thanh cong tren GUI.
+
+--------------------------------------------------------------------------------
+LUONG 2: DIEM DANH TRUC TIEP ("Check Attendance")
+--------------------------------------------------------------------------------
+
+  Buoc 1: Chup anh tu webcam, cho den khi co khuon mat xuat hien.
+  Buoc 2: Can chinh anh ve kich thuan chuan 112x112 pixel.
+  Buoc 3: Trinh tu trinh ra vector 512D tu anh chup duoc.
+  Buoc 4: Tinh Cosine Similarity giua vector thuc te va tat ca vector da luu
+          trong database.pkl.
+  Buoc 5: Tim vector co diem cao nhat. Neu diem >= 0.55 thi xac nhan nhan dien
+          thanh cong.
+  Buoc 6: Ghi vao attendance_log.csv mot dong moi:
+          [Thoi gian, Ten, Lop] (dinh dang: YYYY-MM-DD HH:MM:SS).
+  Buoc 7: Hien thong bao chao mung voi ten, lop va diem do tuong giac tren GUI.
+
+--------------------------------------------------------------------------------
+LUONG 3: GUI EMAIL THONG BAO QUA CMD (send_emails.py)
+--------------------------------------------------------------------------------
+
+  Buoc 1: Chay thu cong bang lenh: python send_emails.py.
+  Buoc 2: Doc tap tin attendance_log.csv, loc cac dong co ngay la hom nay(line 86)
+          (dinh dang YYYY-MM-DD).
+  Buoc 3: Neu mot hoc sinh diem danh nhieu lan trong ngay, chi giu lai gio den
+          som nhat (loai bo trang lap).
+  Buoc 4: Doi chieu tung hoc sinh voi email trong students_emails.json bang
+          khoa "{Ten}_{Lop}".
+  Buoc 5: Neu sinh vien co trong nhat ky nhung khong co email: in [CANH BAO]
+          va bo qua, khong gay loi chung he thong.
+  Buoc 6: Gui email xac nhan den tung hoc sinh da khop qua
+          smtplib.SMTP_SSL("smtp.gmail.com", 465).
+  Buoc 7: Thong tin dang nhap doc tu bien truong quanh SENDER_EMAIL va
+          GMAIL_APP_PASSWORD (khong hardcode trong ma).
+  Buoc 8: Tieu de email: "Attendance Confirmation - {YYYY-MM-DD}".
+          Noi dung bao gom: Ten, Lop, Ngay, Gio den (HH:MM:SS).
+  Buoc 9: In ket qua tung buoc [DA GUI], [BO QUA], [LOI] va tom tat cuoi cung
+          "Gui X/Y email".
+
+================================================================================
+5. CAU TRUC THU MUC VA TAP TIN
+================================================================================
+
+  main.py                         Ung dung GUI chinh: dang ky, diem danh, luu JSON email.
+  send_emails.py                  Tap lenh CLI doc nhat ky va gui email xac nhan.
+  box.py                          Xu ly phat hien khuon mat YuNet + can chinh 5 diem (khong sua doi).
+  face_detection_yunet_2023mar.onnx Tap tin mo hinh phat hien khuon mat YuNet.
+  database.pkl                    Luu vector nhan dien 512D cua cac hoc sinh (du lieu chay).
+  attendance_log.csv              Nhat ky diem danh hang ngay (du lieu chay).
+  students_emails.json            Thong tin lien he va email cua hoc sinh (du lieu chay).
+  PROJECT_SUMMARY.txt             Tap tin tai lieu nay.
+
+
+================================================================================
+                            HET TAI LIEU TOM TAT
+================================================================================
